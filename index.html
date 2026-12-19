@@ -127,7 +127,7 @@
     .bad { background: #fee2e2; color: #991b1b; }
     .info { background: #f1f5f9; color: var(--muted); }
 
-    /* Match */
+    /* Match with 5 distinct colors */
     .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 640px) { .match-grid { grid-template-columns: 1fr; } }
     .col { display: flex; flex-direction: column; gap: 8px; }
@@ -139,16 +139,20 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      border-width: 2px;
     }
-    .match-btn.selected { outline: 2px solid var(--primary); background: #eff6ff; }
-    .match-btn.paired { background: #eef2ff; border-color: #93c5fd; }
-    .match-btn.right-ok { background: #dcfce7; border-color: #86efac; color: #166534; }
-    .match-btn.right-bad { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .match-btn.selected { outline: 3px solid var(--primary); }
+    .pair-c1 { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .pair-c2 { background: #fef3c7; border-color: #d97706; color: #78350f; }
+    .pair-c3 { background: #f3e8ff; border-color: #9333ea; color: #581c87; }
+    .pair-c4 { background: #ffedd5; border-color: #ea580c; color: #7c2d12; }
+    .pair-c5 { background: #cffafe; border-color: #0891b2; color: #164e63; }
+    .match-btn.right-ok { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .match-btn.right-bad { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
     .pair-tag {
       font-size: 0.78rem;
       font-weight: 800;
-      background: var(--primary);
-      color: #fff;
+      background: rgba(15, 23, 42, 0.12);
       padding: 2px 8px;
       border-radius: 999px;
       white-space: nowrap;
@@ -230,20 +234,20 @@
       <button class="step-btn" data-stage="summary">สรุปรวม (20)</button>
     </nav>
 
-    <!-- Game 1: Match (5 pairs -> check once) -->
+    <!-- Game 1: Match (5 pairs with distinct colors -> check once) -->
     <section class="panel active" id="panel-match">
       <div class="panel-top">
         <span class="badge" id="matchBadge">เกมที่ 1: จับคู่แล้ว 0 / 5 คู่</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="matchClearBtn">ล้างคู่ที่จับ</button>
-          <button class="primary" type="button" id="matchCheckBtn" disabled>ตรวจคำตอบ (5 คู่)</button>
+          <button class="primary" type="button" id="matchCheckBtn" disabled>ตรวจคำตอบ</button>
         </div>
       </div>
       <div class="match-grid">
         <div class="col" id="matchLeft"></div>
         <div class="col" id="matchRight"></div>
       </div>
-      <div class="feedback info" id="matchFeedback">จับคู่คำศัพท์จีนด้านซ้ายกับความหมายด้านขวาให้ครบ 5 คู่ แล้วกด "ตรวจคำตอบ (5 คู่)"</div>
+      <div class="feedback info" id="matchFeedback">จับคู่ให้ครบ 5 คู่ด้วยสีที่ต่างกันจนพอใจ แล้วกด "ตรวจคำตอบ" ทีเดียว</div>
       <div class="summary-box" id="matchSummary" style="display:none;">
         <div>สรุปคะแนนเกมที่ 1 (จับคู่)</div>
         <div class="summary-score" id="matchScoreText">0 / 5</div>
@@ -433,15 +437,15 @@
       return copy;
     }
 
-    // Stage 1: Match 5 pairs at once, then check once
+    // Stage 1: Match 5 pairs with 5 colors -> check once
     let activeLeftKey = null;
-    let pairsMap = {}; // zhKey -> thKey
+    let pairsList = []; // [{ zhKey, thKey, slot }]
     let leftOrder = [];
     let rightOrder = [];
 
     function initMatch() {
       activeLeftKey = null;
-      pairsMap = {};
+      pairsList = [];
       scores.match = 0;
       done.match = false;
       leftOrder = shuffle(VOCAB_5);
@@ -449,21 +453,17 @@
       document.getElementById("matchSummary").style.display = "none";
       document.getElementById("matchClearBtn").disabled = false;
       document.getElementById("matchCheckBtn").disabled = true;
-      setFeedback("matchFeedback", 'จับคู่คำศัพท์จีนด้านซ้ายกับความหมายด้านขวาให้ครบ 5 คู่ แล้วกด "ตรวจคำตอบ (5 คู่)"', "info");
+      setFeedback("matchFeedback", 'จับคู่ให้ครบ 5 คู่ด้วยสีที่ต่างกันจนพอใจ แล้วกด "ตรวจคำตอบ" ทีเดียว', "info");
       renderMatch(false);
       updateHeaderAndStepper();
     }
 
-    function getPairNumberForLeft(zhKey) {
-      const keys = Object.keys(pairsMap);
-      const idx = keys.indexOf(zhKey);
-      return idx >= 0 ? idx + 1 : null;
-    }
-
-    function getPairNumberForRight(thKey) {
-      const entries = Object.entries(pairsMap);
-      const idx = entries.findIndex(([, v]) => v === thKey);
-      return idx >= 0 ? idx + 1 : null;
+    function nextAvailableSlot() {
+      const used = new Set(pairsList.map(p => p.slot));
+      for (let s = 1; s <= VOCAB_5.length; s++) {
+        if (!used.has(s)) return s;
+      }
+      return 1;
     }
 
     function renderMatch(checked) {
@@ -472,7 +472,7 @@
       left.innerHTML = "";
       right.innerHTML = "";
 
-      const pairedCount = Object.keys(pairsMap).length;
+      const pairedCount = pairsList.length;
       document.getElementById("matchBadge").textContent = checked
         ? `เกมที่ 1: ตรวจแล้ว ได้ ${scores.match} / 5 คะแนน`
         : `เกมที่ 1: จับคู่แล้ว ${pairedCount} / 5 คู่`;
@@ -484,24 +484,23 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "match-btn";
-        const pairNo = getPairNumberForLeft(item.zh);
-        const chosenTh = pairsMap[item.zh];
+        const pair = pairsList.find(p => p.zhKey === item.zh);
         if (activeLeftKey === item.zh && !checked) b.classList.add("selected");
-        if (pairNo) b.classList.add("paired");
+        if (pair && !checked) b.classList.add(`pair-c${pair.slot}`);
         if (checked) {
-          const isOk = chosenTh === item.zh;
+          const isOk = pair && pair.thKey === item.zh;
           b.classList.add(isOk ? "right-ok" : "right-bad");
           b.disabled = true;
         }
         const label = document.createElement("span");
-        label.textContent = checked && chosenTh !== item.zh
+        label.textContent = checked && (!pair || pair.thKey !== item.zh)
           ? `${item.zh} (${item.py}) → เฉลย: ${item.th}`
           : `${item.zh} (${item.py})`;
         b.appendChild(label);
-        if (pairNo) {
+        if (pair) {
           const tag = document.createElement("span");
           tag.className = "pair-tag";
-          tag.textContent = `คู่ ${pairNo}`;
+          tag.textContent = `สีที่ ${pair.slot}`;
           b.appendChild(tag);
         }
         b.addEventListener("click", () => {
@@ -517,37 +516,35 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "match-btn";
-        const pairNo = getPairNumberForRight(item.th);
-        if (pairNo) b.classList.add("paired");
+        const pair = pairsList.find(p => p.thKey === item.zh);
+        if (pair && !checked) b.classList.add(`pair-c${pair.slot}`);
         if (checked) {
-          const matchedLeftEntry = Object.entries(pairsMap).find(([, v]) => v === item.th);
-          const isOk = matchedLeftEntry && matchedLeftEntry[0] === item.zh;
+          const isOk = pair && pair.zhKey === item.zh;
           b.classList.add(isOk ? "right-ok" : "right-bad");
           b.disabled = true;
         }
         const label = document.createElement("span");
         label.textContent = item.th;
         b.appendChild(label);
-        if (pairNo) {
+        if (pair) {
           const tag = document.createElement("span");
           tag.className = "pair-tag";
-          tag.textContent = `คู่ ${pairNo}`;
+          tag.textContent = `สีที่ ${pair.slot}`;
           b.appendChild(tag);
         }
         b.addEventListener("click", () => {
           if (checked || !activeLeftKey) {
             if (!checked && !activeLeftKey) {
-              setFeedback("matchFeedback", "กรุณาเลือกคำศัพท์จีนด้านซ้ายก่อนครับ", "info");
+              setFeedback("matchFeedback", "เลือกคำศัพท์จีนด้านซ้ายก่อนครับ", "info");
             }
             return;
           }
-          // Remove any previous mapping using this right option
-          for (const k of Object.keys(pairsMap)) {
-            if (pairsMap[k] === item.th) delete pairsMap[k];
-          }
-          pairsMap[activeLeftKey] = item.th;
+          const existingLeft = pairsList.find(p => p.zhKey === activeLeftKey);
+          const slot = existingLeft ? existingLeft.slot : nextAvailableSlot();
+          pairsList = pairsList.filter(p => p.zhKey !== activeLeftKey && p.thKey !== item.zh);
+          pairsList.push({ zhKey: activeLeftKey, thKey: item.zh, slot });
           activeLeftKey = null;
-          setFeedback("matchFeedback", "บันทึกคู่แล้ว เลือกคู่ถัดไปจนครบ 5 คู่", "info");
+          setFeedback("matchFeedback", `จับคู่สีที่ ${slot} แล้ว เลือกต่อจนครบ 5 คู่ได้เลย`, "info");
           renderMatch(false);
         });
         right.appendChild(b);
@@ -557,17 +554,14 @@
     document.getElementById("matchClearBtn").addEventListener("click", () => {
       if (done.match) return;
       activeLeftKey = null;
-      pairsMap = {};
+      pairsList = [];
       setFeedback("matchFeedback", "ล้างคู่ที่จับแล้ว จับคู่ใหม่ให้ครบ 5 คู่", "info");
       renderMatch(false);
     });
 
     document.getElementById("matchCheckBtn").addEventListener("click", () => {
-      if (done.match || Object.keys(pairsMap).length !== VOCAB_5.length) return;
-      let correct = 0;
-      VOCAB_5.forEach(item => {
-        if (pairsMap[item.zh] === item.zh) correct += 1;
-      });
+      if (done.match || pairsList.length !== VOCAB_5.length) return;
+      const correct = pairsList.filter(p => p.zhKey === p.thKey).length;
       scores.match = correct;
       done.match = true;
       document.getElementById("matchClearBtn").disabled = true;
