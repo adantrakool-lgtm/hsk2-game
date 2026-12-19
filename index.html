@@ -133,11 +133,14 @@
     .col { display: flex; flex-direction: column; gap: 8px; }
     .match-btn { text-align: left; padding: 11px 13px; border-radius: 10px; }
     .match-btn.selected { outline: 2px solid var(--primary); background: #eff6ff; }
-    .match-btn.matched {
-      background: #dcfce7;
-      border-color: #86efac;
-      color: #166534;
-      cursor: default;
+    .match-btn.prompt-hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .match-btn.used-choice {
+      background: #f1f5f9;
+      color: var(--muted);
+      border-style: dashed;
     }
 
     /* Prompt */
@@ -220,7 +223,7 @@
     <section class="panel active" id="panel-match">
       <div class="panel-top">
         <span class="badge" id="matchBadge">เกมที่ 1: จับคู่ (จับแล้ว 0 / 5 คู่)</span>
-        <button type="button" id="matchResetBtn">เริ่มเกม 1 ใหม่</button>
+        <span class="badge" id="matchLockNote">เล่นได้รอบละ 1 ครั้ง (คะแนนสูงสุด 5)</span>
       </div>
       <div class="match-grid">
         <div class="col" id="matchLeft"></div>
@@ -435,7 +438,7 @@
         b.textContent = `${item.zh} (${item.py})`;
         b.dataset.key = item.zh;
         b.addEventListener("click", () => {
-          if (b.classList.contains("matched")) return;
+          if (done.match || b.classList.contains("prompt-hidden")) return;
           speakZh(item.zh);
           left.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected"));
           b.classList.add("selected");
@@ -451,7 +454,7 @@
         b.textContent = item.th;
         b.dataset.key = item.zh;
         b.addEventListener("click", () => {
-          if (b.classList.contains("matched")) return;
+          if (done.match || b.classList.contains("used-choice")) return;
           right.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected"));
           b.classList.add("selected");
           selTh = b;
@@ -465,8 +468,11 @@
     function checkMatchPair() {
       if (!selZh || !selTh) return;
       if (selZh.dataset.key === selTh.dataset.key) {
-        selZh.classList.remove("selected"); selTh.classList.remove("selected");
-        selZh.classList.add("matched"); selTh.classList.add("matched");
+        selZh.classList.remove("selected");
+        selTh.classList.remove("selected");
+        selZh.classList.add("prompt-hidden");
+        selTh.classList.add("used-choice");
+        selTh.disabled = true;
         matchedPairs += 1;
         scores.match = matchedPairs;
         document.getElementById("matchBadge").textContent = `เกมที่ 1: จับคู่ (จับแล้ว ${matchedPairs} / 5 คู่)`;
@@ -477,7 +483,7 @@
           document.getElementById("matchScoreText").textContent = `${scores.match} / 5`;
           document.getElementById("matchSummary").style.display = "block";
         } else {
-          setFeedback("matchFeedback", "จับคู่ถูกต้อง (+1 คะแนน)", "ok");
+          setFeedback("matchFeedback", "จับคู่ถูกต้อง (+1 คะแนน) โจทย์หายไปแล้ว เลือกคำที่เหลือต่อได้เลย", "ok");
         }
       } else {
         setFeedback("matchFeedback", "ยังไม่ตรงกัน ลองใหม่อีกครั้ง", "bad");
@@ -486,7 +492,6 @@
       selZh = null; selTh = null;
     }
 
-    document.getElementById("matchResetBtn").addEventListener("click", initMatch);
     document.getElementById("toGuessBtn").addEventListener("click", () => goStage("guess"));
 
     // Stage 2: Guess (5)
