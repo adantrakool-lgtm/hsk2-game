@@ -131,18 +131,27 @@
     .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 640px) { .match-grid { grid-template-columns: 1fr; } }
     .col { display: flex; flex-direction: column; gap: 8px; }
-    .match-btn { text-align: left; padding: 11px 13px; border-radius: 10px; transition: opacity 0.15s ease; }
-    .match-btn.selected { outline: 2px solid var(--primary); background: #eff6ff; }
-    .match-btn.prompt-hidden {
-      visibility: hidden !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
+    .match-btn {
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
-    .match-btn.used-choice {
-      background: #f1f5f9;
-      color: var(--muted);
-      border-style: dashed;
-      opacity: 0.7;
+    .match-btn.selected { outline: 2px solid var(--primary); background: #eff6ff; }
+    .match-btn.paired { background: #eef2ff; border-color: #93c5fd; }
+    .match-btn.right-ok { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .match-btn.right-bad { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .pair-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: var(--primary);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     /* Prompt */
@@ -221,17 +230,20 @@
       <button class="step-btn" data-stage="summary">สรุปรวม (20)</button>
     </nav>
 
-    <!-- Game 1: Match (5) -->
+    <!-- Game 1: Match (5 pairs -> check once) -->
     <section class="panel active" id="panel-match">
       <div class="panel-top">
-        <span class="badge" id="matchBadge">เกมที่ 1: จับคู่ (จับแล้ว 0 / 5 คู่)</span>
-        <span class="badge" id="matchLockNote">เล่นได้รอบละ 1 ครั้ง (คะแนนสูงสุด 5)</span>
+        <span class="badge" id="matchBadge">เกมที่ 1: จับคู่แล้ว 0 / 5 คู่</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="matchClearBtn">ล้างคู่ที่จับ</button>
+          <button class="primary" type="button" id="matchCheckBtn" disabled>ตรวจคำตอบ (5 คู่)</button>
+        </div>
       </div>
       <div class="match-grid">
         <div class="col" id="matchLeft"></div>
         <div class="col" id="matchRight"></div>
       </div>
-      <div class="feedback info" id="matchFeedback">เลือกคำศัพท์จีนด้านซ้าย แล้วเลือกความหมายภาษาไทยด้านขวา</div>
+      <div class="feedback info" id="matchFeedback">จับคู่คำศัพท์จีนด้านซ้ายกับความหมายด้านขวาให้ครบ 5 คู่ แล้วกด "ตรวจคำตอบ (5 คู่)"</div>
       <div class="summary-box" id="matchSummary" style="display:none;">
         <div>สรุปคะแนนเกมที่ 1 (จับคู่)</div>
         <div class="summary-score" id="matchScoreText">0 / 5</div>
@@ -421,91 +433,151 @@
       return copy;
     }
 
-    // Stage 1: Match (5 pairs)
-    let selZh = null, selTh = null, matchedPairs = 0;
-    function initMatch() {
-      selZh = null; selTh = null; matchedPairs = 0;
-      scores.match = 0; done.match = false;
-      document.getElementById("matchSummary").style.display = "none";
-      document.getElementById("matchBadge").textContent = "เกมที่ 1: จับคู่ (จับแล้ว 0 / 5 คู่)";
-      setFeedback("matchFeedback", "เลือกคำศัพท์จีนด้านซ้าย แล้วเลือกความหมายภาษาไทยด้านขวา", "info");
+    // Stage 1: Match 5 pairs at once, then check once
+    let activeLeftKey = null;
+    let pairsMap = {}; // zhKey -> thKey
+    let leftOrder = [];
+    let rightOrder = [];
 
+    function initMatch() {
+      activeLeftKey = null;
+      pairsMap = {};
+      scores.match = 0;
+      done.match = false;
+      leftOrder = shuffle(VOCAB_5);
+      rightOrder = shuffle(VOCAB_5);
+      document.getElementById("matchSummary").style.display = "none";
+      document.getElementById("matchClearBtn").disabled = false;
+      document.getElementById("matchCheckBtn").disabled = true;
+      setFeedback("matchFeedback", 'จับคู่คำศัพท์จีนด้านซ้ายกับความหมายด้านขวาให้ครบ 5 คู่ แล้วกด "ตรวจคำตอบ (5 คู่)"', "info");
+      renderMatch(false);
+      updateHeaderAndStepper();
+    }
+
+    function getPairNumberForLeft(zhKey) {
+      const keys = Object.keys(pairsMap);
+      const idx = keys.indexOf(zhKey);
+      return idx >= 0 ? idx + 1 : null;
+    }
+
+    function getPairNumberForRight(thKey) {
+      const entries = Object.entries(pairsMap);
+      const idx = entries.findIndex(([, v]) => v === thKey);
+      return idx >= 0 ? idx + 1 : null;
+    }
+
+    function renderMatch(checked) {
       const left = document.getElementById("matchLeft");
       const right = document.getElementById("matchRight");
-      left.innerHTML = ""; right.innerHTML = "";
+      left.innerHTML = "";
+      right.innerHTML = "";
 
-      shuffle(VOCAB_5).forEach(item => {
+      const pairedCount = Object.keys(pairsMap).length;
+      document.getElementById("matchBadge").textContent = checked
+        ? `เกมที่ 1: ตรวจแล้ว ได้ ${scores.match} / 5 คะแนน`
+        : `เกมที่ 1: จับคู่แล้ว ${pairedCount} / 5 คู่`;
+      if (!checked) {
+        document.getElementById("matchCheckBtn").disabled = pairedCount !== VOCAB_5.length;
+      }
+
+      leftOrder.forEach(item => {
         const b = document.createElement("button");
-        b.type = "button"; b.className = "match-btn";
-        b.textContent = `${item.zh} (${item.py})`;
-        b.dataset.key = item.zh;
-        b.dataset.matched = "0";
+        b.type = "button";
+        b.className = "match-btn";
+        const pairNo = getPairNumberForLeft(item.zh);
+        const chosenTh = pairsMap[item.zh];
+        if (activeLeftKey === item.zh && !checked) b.classList.add("selected");
+        if (pairNo) b.classList.add("paired");
+        if (checked) {
+          const isOk = chosenTh === item.zh;
+          b.classList.add(isOk ? "right-ok" : "right-bad");
+          b.disabled = true;
+        }
+        const label = document.createElement("span");
+        label.textContent = checked && chosenTh !== item.zh
+          ? `${item.zh} (${item.py}) → เฉลย: ${item.th}`
+          : `${item.zh} (${item.py})`;
+        b.appendChild(label);
+        if (pairNo) {
+          const tag = document.createElement("span");
+          tag.className = "pair-tag";
+          tag.textContent = `คู่ ${pairNo}`;
+          b.appendChild(tag);
+        }
         b.addEventListener("click", () => {
-          if (done.match || b.dataset.matched === "1") return;
+          if (checked) return;
           speakZh(item.zh);
-          left.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected"));
-          b.classList.add("selected");
-          selZh = b;
-          checkMatchPair();
+          activeLeftKey = activeLeftKey === item.zh ? null : item.zh;
+          renderMatch(false);
         });
         left.appendChild(b);
       });
 
-      shuffle(VOCAB_5).forEach(item => {
+      rightOrder.forEach(item => {
         const b = document.createElement("button");
-        b.type = "button"; b.className = "match-btn";
-        b.textContent = item.th;
-        b.dataset.key = item.zh;
-        b.dataset.matched = "0";
+        b.type = "button";
+        b.className = "match-btn";
+        const pairNo = getPairNumberForRight(item.th);
+        if (pairNo) b.classList.add("paired");
+        if (checked) {
+          const matchedLeftEntry = Object.entries(pairsMap).find(([, v]) => v === item.th);
+          const isOk = matchedLeftEntry && matchedLeftEntry[0] === item.zh;
+          b.classList.add(isOk ? "right-ok" : "right-bad");
+          b.disabled = true;
+        }
+        const label = document.createElement("span");
+        label.textContent = item.th;
+        b.appendChild(label);
+        if (pairNo) {
+          const tag = document.createElement("span");
+          tag.className = "pair-tag";
+          tag.textContent = `คู่ ${pairNo}`;
+          b.appendChild(tag);
+        }
         b.addEventListener("click", () => {
-          if (done.match || b.dataset.matched === "1") return;
-          right.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected"));
-          b.classList.add("selected");
-          selTh = b;
-          checkMatchPair();
+          if (checked || !activeLeftKey) {
+            if (!checked && !activeLeftKey) {
+              setFeedback("matchFeedback", "กรุณาเลือกคำศัพท์จีนด้านซ้ายก่อนครับ", "info");
+            }
+            return;
+          }
+          // Remove any previous mapping using this right option
+          for (const k of Object.keys(pairsMap)) {
+            if (pairsMap[k] === item.th) delete pairsMap[k];
+          }
+          pairsMap[activeLeftKey] = item.th;
+          activeLeftKey = null;
+          setFeedback("matchFeedback", "บันทึกคู่แล้ว เลือกคู่ถัดไปจนครบ 5 คู่", "info");
+          renderMatch(false);
         });
         right.appendChild(b);
       });
+    }
+
+    document.getElementById("matchClearBtn").addEventListener("click", () => {
+      if (done.match) return;
+      activeLeftKey = null;
+      pairsMap = {};
+      setFeedback("matchFeedback", "ล้างคู่ที่จับแล้ว จับคู่ใหม่ให้ครบ 5 คู่", "info");
+      renderMatch(false);
+    });
+
+    document.getElementById("matchCheckBtn").addEventListener("click", () => {
+      if (done.match || Object.keys(pairsMap).length !== VOCAB_5.length) return;
+      let correct = 0;
+      VOCAB_5.forEach(item => {
+        if (pairsMap[item.zh] === item.zh) correct += 1;
+      });
+      scores.match = correct;
+      done.match = true;
+      document.getElementById("matchClearBtn").disabled = true;
+      document.getElementById("matchCheckBtn").disabled = true;
+      renderMatch(true);
       updateHeaderAndStepper();
-    }
-
-    function checkMatchPair() {
-      if (!selZh || !selTh) return;
-      if (selZh.dataset.key === selTh.dataset.key) {
-        const zhBtn = selZh;
-        const thBtn = selTh;
-        selZh = null;
-        selTh = null;
-
-        zhBtn.classList.remove("selected");
-        thBtn.classList.remove("selected");
-        zhBtn.dataset.matched = "1";
-        thBtn.dataset.matched = "1";
-        zhBtn.disabled = true;
-        thBtn.disabled = true;
-        zhBtn.classList.add("prompt-hidden");
-        thBtn.classList.add("used-choice");
-
-        matchedPairs += 1;
-        scores.match = matchedPairs;
-        document.getElementById("matchBadge").textContent = `เกมที่ 1: จับคู่ (จับแล้ว ${matchedPairs} / ${VOCAB_5.length} คู่)`;
-        updateHeaderAndStepper();
-        if (matchedPairs === VOCAB_5.length) {
-          done.match = true;
-          setFeedback("matchFeedback", "ครบ 5 คู่แล้ว! สรุปคะแนนเกมที่ 1 ด้านล่าง", "ok");
-          document.getElementById("matchScoreText").textContent = `${scores.match} / 5`;
-          document.getElementById("matchSummary").style.display = "block";
-        } else {
-          setFeedback("matchFeedback", "จับคู่ถูกต้อง (+1 คะแนน) โจทย์หายไปแล้ว เลือกคำที่เหลือต่อได้เลย", "ok");
-        }
-      } else {
-        setFeedback("matchFeedback", "ยังไม่ตรงกัน ลองใหม่อีกครั้ง", "bad");
-        selZh.classList.remove("selected");
-        selTh.classList.remove("selected");
-        selZh = null;
-        selTh = null;
-      }
-    }
+      setFeedback("matchFeedback", `ตรวจเสร็จแล้ว! เกมที่ 1 ได้ ${correct} / 5 คะแนน`, correct === 5 ? "ok" : "bad");
+      document.getElementById("matchScoreText").textContent = `${correct} / 5`;
+      document.getElementById("matchSummary").style.display = "block";
+    });
 
     document.getElementById("toGuessBtn").addEventListener("click", () => goStage("guess"));
 
@@ -701,7 +773,7 @@
       document.getElementById("rowGuess").textContent = `${scores.guess} / 5`;
       document.getElementById("rowOrder").textContent = `${scores.order} / 5`;
       document.getElementById("rowQuiz").textContent = `${scores.quiz} / 5`;
-      let remark = "ทบทวนคำศัพท์และลองเล่นใหม่อีกครั้งได้ครับ";
+      let remark = "ทบทวนคำศัพท์และลองเล่นใหม่อีกครั้งครับ";
       if (total >= 18) remark = "ยอดเยี่ยมมาก! จำคำศัพท์และรูปประโยค HSK 2 ได้แม่นยำ";
       else if (total >= 12) remark = "ดีมากครับ เหลือเก็บรายละเอียดอีกเล็กน้อย";
       document.getElementById("finalRemark").textContent = remark;
