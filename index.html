@@ -3,542 +3,303 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HSK 2 Word Games - โครงงาน IS ม.2/10</title>
+  <title>HSK 2 Word Games (10 ข้อ/เกม)</title>
   <style>
     :root {
-      --navy: #1f3864;
-      --blue: #2f5597;
-      --sky: #e9eff8;
-      --bg: #f4f6fa;
+      --bg: #f6f7fb;
       --card: #ffffff;
-      --text: #1e293b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --ok: #16a34a;
+      --bad: #dc2626;
+      --text: #0f172a;
       --muted: #64748b;
-      --ok: #15803d;
-      --ok-bg: #dcfce7;
-      --err: #b91c1c;
-      --err-bg: #fee2e2;
-      --border: #cbd5e1;
+      --border: #e2e8f0;
     }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Noto Sans Thai", "Microsoft YaHei", Tahoma, sans-serif;
+      font-family: system-ui, -apple-system, "Noto Sans Thai", "PingFang SC", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
     }
-
-    header {
-      background: linear-gradient(135deg, var(--navy), var(--blue));
-      color: #fff;
-      padding: 20px 16px;
-      text-align: center;
-    }
-    header h1 { margin: 0 0 6px; font-size: 1.5rem; }
-    header p { margin: 0; font-size: 0.95rem; opacity: 0.92; }
-
-    .container {
+    .wrap {
       max-width: 920px;
-      margin: 20px auto;
-      padding: 0 14px 40px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
     }
-
-    .topbar {
+    header {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       justify-content: space-between;
       align-items: center;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 16px;
+      border-radius: 16px;
+      padding: 18px 20px;
       margin-bottom: 16px;
     }
-
+    h1 { margin: 0; font-size: 1.35rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
     .score-box {
       display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
       font-weight: 700;
-      color: var(--navy);
     }
-
+    .pill {
+      background: #eff6ff;
+      color: var(--primary-dark);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+    }
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
       margin-bottom: 16px;
     }
-    @media (max-width: 640px) {
+    @media (max-width: 680px) {
       .tabs { grid-template-columns: repeat(2, 1fr); }
     }
-
-    .tab-btn {
-      border: 1px solid var(--border);
+    .tab {
       background: var(--card);
-      color: var(--navy);
-      padding: 12px 10px;
-      border-radius: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 10px;
       font-weight: 700;
       cursor: pointer;
-      transition: 0.15s;
+      color: var(--text);
     }
-    .tab-btn.active {
-      background: var(--navy);
+    .tab.active {
+      background: var(--primary);
       color: #fff;
-      border-color: var(--navy);
+      border-color: var(--primary);
     }
-
-    .card {
+    .panel {
+      display: none;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 20px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-
-    .game-panel { display: none; }
-    .game-panel.active { display: block; }
-
-    .btn {
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 700;
+    .panel.active { display: block; }
+    .panel-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-weight: 600;
       cursor: pointer;
-      background: var(--blue);
-      color: #fff;
     }
-    .btn.secondary { background: #e2e8f0; color: var(--text); }
-    .btn.small { padding: 6px 10px; font-size: 0.88rem; }
-
+    button:hover { background: #f8fafc; }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-dark); }
     .feedback {
       margin-top: 12px;
       padding: 10px 14px;
-      border-radius: 8px;
-      font-weight: 700;
-      display: none;
+      border-radius: 10px;
+      font-weight: 600;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
     }
-    .feedback.ok { display: block; background: var(--ok-bg); color: var(--ok); }
-    .feedback.err { display: block; background: var(--err-bg); color: var(--err); }
+    .ok { background: #dcfce7; color: #166534; }
+    .bad { background: #fee2e2; color: #991b1b; }
+    .info { background: #f1f5f9; color: var(--muted); }
 
-    /* Game 1: Matching */
+    /* Match 10 pairs */
     .match-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 12px;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
     @media (max-width: 640px) {
-      .match-grid { grid-template-columns: repeat(2, 1fr); }
+      .match-grid { grid-template-columns: 1fr; }
     }
-    .tile {
-      border: 2px solid var(--border);
-      background: #fff;
+    .col { display: flex; flex-direction: column; gap: 8px; }
+    .match-btn {
+      text-align: left;
+      padding: 10px 12px;
       border-radius: 10px;
-      padding: 14px 8px;
-      text-align: center;
-      cursor: pointer;
-      font-weight: 700;
-      user-select: none;
     }
-    .tile.selected { border-color: var(--blue); background: var(--sky); }
-    .tile.matched { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); cursor: default; }
-    .tile.wrong { border-color: var(--err); background: var(--err-bg); }
+    .match-btn.selected {
+      outline: 2px solid var(--primary);
+      background: #eff6ff;
+    }
+    .match-btn.matched {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+      cursor: default;
+    }
 
-    /* Game 2 & 4: Prompt & Options */
-    .prompt-box {
-      text-align: center;
-      background: var(--sky);
-      border-radius: 12px;
-      padding: 20px;
-      margin: 12px 0;
-    }
-    .hanzi-big { font-size: 2.6rem; font-weight: 700; color: var(--navy); }
-    .options {
+    /* Prompt cards */
+    .big-zh { font-size: 2rem; font-weight: 800; text-align: center; }
+    .pinyin { text-align: center; color: var(--muted); margin-bottom: 10px; }
+    .center-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .opts {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
-      margin-top: 12px;
     }
-    @media (max-width: 600px) {
-      .options { grid-template-columns: 1fr; }
-    }
-    .opt-btn {
-      border: 1.5px solid var(--border);
-      background: #fff;
-      border-radius: 10px;
-      padding: 12px;
-      text-align: left;
-      cursor: pointer;
-      font-size: 1rem;
-      font-weight: 600;
-    }
-    .opt-btn:hover { border-color: var(--blue); background: #f8fafc; }
+    @media (max-width: 600px) { .opts { grid-template-columns: 1fr; } }
+    .opt-btn { padding: 12px; text-align: left; font-size: 1rem; }
 
-    /* Game 3: Sentence Ordering */
-    .word-pool, .answer-zone {
+    /* Order sentence */
+    .slots, .bank {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       min-height: 52px;
       padding: 10px;
-      border-radius: 10px;
-      border: 1.5px dashed var(--border);
-      margin-top: 10px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      margin-bottom: 12px;
       background: #f8fafc;
     }
     .chip {
-      border: 1.5px solid var(--blue);
       background: #fff;
-      color: var(--navy);
-      padding: 8px 12px;
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
       font-weight: 700;
       cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>เกมทบทวนคำศัพท์ภาษาจีนระดับ HSK 2</h1>
-    <p>โครงงาน IS: การพัฒนาทักษะการจดจำคำศัพท์ภาษาจีนระดับ HSK 2 ด้วยเกมเพื่อการเรียนรู้ • ม.2/10 โรงเรียนราชวินิตบางแก้ว</p>
-  </header>
-
-  <div class="container">
-    <div class="topbar">
-      <div class="score-box">
-        <span>คะแนนรวม: <span id="totalScore">0</span></span>
-        <span>•</span>
-        <span>เสียงอ่าน: <button class="btn small secondary" id="toggleVoice" type="button">เปิดอยู่</button></span>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>เกมคำศัพท์ HSK 2 (ครบ 4 เกม • เกมละ 10 ข้อ)</h1>
+        <div class="sub">สำหรับทบทวนคำศัพท์และโครงสร้างประโยคพื้นฐาน</div>
       </div>
-      <button class="btn small secondary" id="resetAll" type="button">รีเซ็ตคะแนน</button>
-    </div>
+      <div class="score-box">
+        <span class="pill" id="scorePill">คะแนน: 0</span>
+        <button id="resetAllBtn" type="button">รีเซ็ตคะแนน</button>
+      </div>
+    </header>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="match">1. จับคู่คำศัพท์</button>
-      <button class="tab-btn" data-tab="guess">2. ทายคำศัพท์</button>
-      <button class="tab-btn" data-tab="order">3. เรียงประโยค</button>
-      <button class="tab-btn" data-tab="quiz">4. ตอบคำถาม</button>
-    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="match">1. จับคู่ (10 คู่)</button>
+      <button class="tab" data-tab="guess">2. ทายคำ (10 ข้อ)</button>
+      <button class="tab" data-tab="order">3. เรียงประโยค (10 ข้อ)</button>
+      <button class="tab" data-tab="quiz">4. ควิซ (10 ข้อ)</button>
+    </nav>
 
-    <div class="card">
-      <!-- Game 1 -->
-      <section id="match" class="game-panel active">
-        <h2>เกมที่ 1: จับคู่คำศัพท์ (Chinese Matching)</h2>
-        <p>เลือกบัตรที่สื่อถึงคำเดียวกันให้ครบ 3 แบบ (ตัวอักษรจีน • พินอิน • ความหมายไทย)</p>
-        <button class="btn small" id="newMatchBtn" type="button">สุ่มชุดใหม่</button>
-        <div class="match-grid" id="matchGrid"></div>
-        <div id="matchFeedback" class="feedback"></div>
-      </section>
+    <!-- Game 1: Match 10 pairs -->
+    <section class="panel active" id="panel-match">
+      <div class="panel-top">
+        <span class="badge" id="matchStatus">จับคู่แล้ว 0 / 10 คู่</span>
+        <button type="button" id="matchShuffleBtn">สุ่มใหม่ (10 คู่)</button>
+      </div>
+      <div class="match-grid">
+        <div class="col" id="matchLeft"></div>
+        <div class="col" id="matchRight"></div>
+      </div>
+      <div class="feedback info" id="matchFeedback">เลือกคำศัพท์จีนด้านซ้าย แล้วเลือกความหมายภาษาไทยด้านขวา</div>
+    </section>
 
-      <!-- Game 2 -->
-      <section id="guess" class="game-panel">
-        <h2>เกมที่ 2: ทายคำศัพท์ (Vocabulary Guessing)</h2>
-        <div class="prompt-box">
-          <div class="hanzi-big" id="guessHanzi">学习</div>
-          <div id="guessHint" style="color:var(--muted); margin-top:4px;">ข้อที่ <span id="guessNum">1</span> / 10</div>
-          <button class="btn small secondary" style="margin-top:8px;" id="speakGuessBtn" type="button">ฟังเสียงอ่าน</button>
-        </div>
-        <div class="options" id="guessOptions"></div>
-        <div id="guessFeedback" class="feedback"></div>
-        <div style="margin-top:12px;">
-          <button class="btn small" id="nextGuessBtn" type="button">ข้อถัดไป</button>
-        </div>
-      </section>
+    <!-- Game 2: Guess 10 items -->
+    <section class="panel" id="panel-guess">
+      <div class="panel-top">
+        <span class="badge" id="guessCounter">ข้อ 1 / 10</span>
+        <button type="button" id="guessSpeakBtn">🔊 ฟังเสียง</button>
+      </div>
+      <div class="big-zh" id="guessMeaning"></div>
+      <div class="pinyin" id="guessHint"></div>
+      <div class="opts" id="guessOpts"></div>
+      <div class="center-row" style="margin-top:12px;">
+        <button class="primary" type="button" id="guessNextBtn">ข้อถัดไป</button>
+      </div>
+      <div class="feedback info" id="guessFeedback">เลือกคำศัพท์จีนให้ตรงกับความหมาย</div>
+    </section>
 
-      <!-- Game 3 -->
-      <section id="order" class="game-panel">
-        <h2>เกมที่ 3: เรียงประโยค (Sentence Ordering)</h2>
-        <p>แปลไทย: <strong id="orderThai">ฉันชอบเรียนภาษาจีน</strong></p>
-        <div>คำที่จัดเรียงแล้ว:</div>
-        <div class="answer-zone" id="orderAnswer"></div>
-        <div style="margin-top:10px;">ตัวเลือกคำศัพท์:</div>
-        <div class="word-pool" id="orderPool"></div>
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn small" id="checkOrderBtn" type="button">ตรวจคำตอบ</button>
-          <button class="btn small secondary" id="clearOrderBtn" type="button">ล้างคำ</button>
-          <button class="btn small secondary" id="nextOrderBtn" type="button">ประโยคถัดไป</button>
-        </div>
-        <div id="orderFeedback" class="feedback"></div>
-      </section>
+    <!-- Game 3: Order 10 sentences -->
+    <section class="panel" id="panel-order">
+      <div class="panel-top">
+        <span class="badge" id="orderCounter">ข้อ 1 / 10</span>
+        <button type="button" id="orderSpeakBtn">🔊 ฟังประโยค</button>
+      </div>
+      <div class="pinyin" id="orderThai" style="font-size:1.05rem;font-weight:700;color:var(--text);"></div>
+      <div class="slots" id="orderSlots"></div>
+      <div class="bank" id="orderBank"></div>
+      <div class="center-row">
+        <button type="button" id="orderClearBtn">ล้างคำ</button>
+        <button class="primary" type="button" id="orderCheckBtn">ตรวจคำตอบ</button>
+        <button type="button" id="orderNextBtn">ข้อถัดไป</button>
+      </div>
+      <div class="feedback info" id="orderFeedback">กดคำด้านล่างเพื่อเรียงเป็นประโยคภาษาจีน</div>
+    </section>
 
-      <!-- Game 4 -->
-      <section id="quiz" class="game-panel">
-        <h2>เกมที่ 4: ตอบคำถาม HSK 2 Quiz</h2>
-        <div class="prompt-box">
-          <div id="quizQuestion" style="font-size:1.2rem; font-weight:700; color:var(--navy);"></div>
-          <div id="quizProgress" style="color:var(--muted); margin-top:6px;"></div>
-        </div>
-        <div class="options" id="quizOptions"></div>
-        <div id="quizFeedback" class="feedback"></div>
-        <div style="margin-top:12px;">
-          <button class="btn small" id="nextQuizBtn" type="button">ข้อถัดไป</button>
-        </div>
-      </section>
-    </div>
+    <!-- Game 4: Quiz 10 questions -->
+    <section class="panel" id="panel-quiz">
+      <div class="panel-top">
+        <span class="badge" id="quizCounter">ข้อ 1 / 10</span>
+        <button type="button" id="quizSpeakBtn">🔊 ฟังเสียง</button>
+      </div>
+      <div class="big-zh" id="quizPrompt" style="font-size:1.4rem;"></div>
+      <div class="pinyin" id="quizSub"></div>
+      <div class="opts" id="quizOpts"></div>
+      <div class="center-row" style="margin-top:12px;">
+        <button class="primary" type="button" id="quizNextBtn">ข้อถัดไป</button>
+      </div>
+      <div class="feedback info" id="quizFeedback">เลือกคำตอบที่ถูกต้อง</div>
+    </section>
   </div>
 
   <script>
-    const VOCAB = [
-      { hz: "学习", py: "xuéxí", th: "เรียน" },
-      { hz: "学校", py: "xuéxiào", th: "โรงเรียน" },
-      { hz: "老师", py: "lǎoshī", th: "ครู / อาจารย์" },
-      { hz: "学生", py: "xuéshēng", th: "นักเรียน" },
-      { hz: "喜欢", py: "xǐhuan", th: "ชอบ" },
-      { hz: "朋友", py: "péngyou", th: "เพื่อน" },
-      { hz: "今天", py: "jīntiān", th: "วันนี้" },
-      { hz: "明天", py: "míngtiān", th: "พรุ่งนี้" },
-      { hz: "觉得", py: "juéde", th: "รู้สึกว่า" },
-      { hz: "因为", py: "yīnwèi", th: "เพราะว่า" },
-      { hz: "所以", py: "suǒyǐ", th: "ดังนั้น" },
-      { hz: "天气", py: "tiānqì", th: "อากาศ" }
+    const VOCAB_10 = [
+      { zh: "机场", py: "jīchǎng", th: "สนามบิน" },
+      { zh: "教室", py: "jiàoshì", th: "ห้องเรียน" },
+      { zh: "医院", py: "yīyuàn", th: "โรงพยาบาล" },
+      { zh: "准备", py: "zhǔnbèi", th: "เตรียมตัว" },
+      { zh: "希望", py: "xīwàng", th: "หวังว่า" },
+      { zh: "一起", py: "yìqǐ", th: "ด้วยกัน" },
+      { zh: "已经", py: "yǐjīng", th: "แล้ว / เรียบร้อยแล้ว" },
+      { zh: "正在", py: "zhèngzài", th: "กำลัง..." },
+      { zh: "问题", py: "wèntí", th: "คำถาม / ปัญหา" },
+      { zh: "便宜", py: "piányi", th: "ถูก (ราคา)" }
     ];
 
-    const SENTENCES = [
-      { th: "ฉันชอบเรียนภาษาจีน", parts: ["我", "喜欢", "学习", "中文"] },
-      { th: "เขาเป็นเพื่อนของฉัน", parts: ["他", "是", "我的", "朋友"] },
-      { th: "วันนี้ฝนตก ดังนั้นฉันไม่ได้ไปโรงเรียน", parts: ["今天", "下雨，", "所以", "我没去学校"] },
-      { th: "พรุ่งนี้คุณไปโรงเรียนไหม", parts: ["明天", "你", "去学校", "吗？"] }
+    const ORDER_10 = [
+      { th: "พวกเราไปสนามบินด้วยกัน", parts: ["我们", "一起", "去", "机场"] },
+      { th: "ฉันเตรียมตัวเสร็จแล้ว", parts: ["我", "已经", "准备", "好了"] },
+      { th: "เขากำลังอ่านหนังสืออยู่ในห้องเรียน", parts: ["他", "正在", "教室里", "看书"] },
+      { th: "เสื้อตัวนี้ไม่แพงเลย", parts: ["这件", "衣服", "一点儿也", "不贵"] },
+      { th: "คุณมีคำถามอะไรไหม", parts: ["你", "有", "什么", "问题", "吗"] },
+      { th: "ฉันหวังว่าพรุ่งนี้ฝนจะไม่ตก", parts: ["我", "希望", "明天", "别下雨"] },
+      { th: "เธอมาถึงโรงพยาบาลเมื่อไหร่", parts: ["你", "什么时候", "到", "医院"] },
+      { th: "วันนี้เขาไม่ได้มาโรงเรียน", parts: ["今天", "他", "没来", "学校"] },
+      { th: "เราเรียนภาษาจีนมาหนึ่งปีแล้ว", parts: ["我们", "学", "汉语", "一年了"] },
+      { th: "ผลไม้ที่ตลาดสดมาก", parts: ["菜市场的", "水果", "很", "新鲜"] }
     ];
 
-    const QUIZ_BANK = [
-      { q: "คำว่า “学校” อ่านว่าอะไรและแปลว่าอะไร", opts: ["xuéxiào / โรงเรียน", "xuéxí / เรียน", "lǎoshī / ครู", "míngtiān / พรุ่งนี้"], ans: 0 },
-      { q: "คำว่า “รู้สึกว่า” ตรงกับคำศัพท์ใด", opts: ["朋友", "觉得", "今天", "因为"], ans: 1 },
-      { q: "คำเชื่อม “因为 ... 所以 ...” แปลว่าอะไร", opts: ["แม้ว่า...แต่...", "เพราะว่า...ดังนั้น...", "ถ้า...ก็...", "ไม่เพียงแต่...ยัง..."], ans: 1 },
-      { q: "“明天” หมายถึงช่วงเวลาใด", opts: ["เมื่อวานนี้", "วันนี้", "พรุ่งนี้", "สัปดาห์หน้า"], ans: 2 },
-      { q: "“老师” อ่านพินอินได้ถูกต้องตามข้อใด", opts: ["lǎoshī", "láoshī", "lǎoshí", "làoshī"], ans: 0 }
-    ];
-
-    let totalScore = 0;
-    let voiceEnabled = true;
-
-    function addScore(pts) {
-      totalScore += pts;
-      document.getElementById("totalScore").textContent = totalScore;
-    }
-
-    function speak(text) {
-      if (!voiceEnabled || !("speechSynthesis" in window)) return;
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "zh-CN";
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
-    }
-
-    function setFeedback(id, msg, ok) {
-      const el = document.getElementById(id);
-      el.textContent = msg;
-      el.className = "feedback " + (ok ? "ok" : "err");
-    }
-
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".game-panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-      });
-    });
-
-    document.getElementById("toggleVoice").addEventListener("click", (e) => {
-      voiceEnabled = !voiceEnabled;
-      e.target.textContent = voiceEnabled ? "เปิดอยู่" : "ปิดอยู่";
-    });
-
-    document.getElementById("resetAll").addEventListener("click", () => {
-      totalScore = 0;
-      document.getElementById("totalScore").textContent = 0;
-      initMatch();
-    });
-
-    // Game 1: Match 3 words (9 tiles)
-    let matchSelected = [];
-    let matchSolved = 0;
-
-    function shuffle(arr) {
-      return [...arr].sort(() => Math.random() - 0.5);
-    }
-
-    function initMatch() {
-      const grid = document.getElementById("matchGrid");
-      grid.innerHTML = "";
-      matchSelected = [];
-      matchSolved = 0;
-      document.getElementById("matchFeedback").className = "feedback";
-
-      const chosen = shuffle(VOCAB).slice(0, 3);
-      const tiles = [];
-      chosen.forEach((item, idx) => {
-        tiles.push({ key: idx, text: item.hz, hz: item.hz });
-        tiles.push({ key: idx, text: item.py, hz: item.hz });
-        tiles.push({ key: idx, text: item.th, hz: item.hz });
-      });
-
-      shuffle(tiles).forEach(t => {
-        const div = document.createElement("div");
-        div.className = "tile";
-        div.textContent = t.text;
-        div.addEventListener("click", () => {
-          if (div.classList.contains("matched") || matchSelected.includes(div)) return;
-          div.classList.add("selected");
-          matchSelected.push({ div, key: t.key, hz: t.hz });
-          speak(t.hz);
-
-          if (matchSelected.length === 3) {
-            const keys = matchSelected.map(x => x.key);
-            const unique = new Set(keys);
-            if (keys.every(k => k === keys[0]) && unique.size === 1) {
-              matchSelected.forEach(x => {
-                x.div.classList.remove("selected");
-                x.div.classList.add("matched");
-              });
-              addScore(15);
-              matchSolved++;
-              setFeedback("matchFeedback", "จับคู่ครบชุดถูกต้อง! +15 คะแนน", true);
-              if (matchSolved === 3) {
-                setFeedback("matchFeedback", "ยอดเยี่ยม! จับคู่ครบทั้ง 3 คำแล้ว กด 'สุ่มชุดใหม่' ได้เลย", true);
-              }
-            } else {
-              matchSelected.forEach(x => x.div.classList.add("wrong"));
-              setFeedback("matchFeedback", "ยังไม่ตรงกัน ลองใหม่อีกครั้ง", false);
-              setTimeout(() => {
-                matchSelected.forEach(x => x.div.classList.remove("selected", "wrong"));
-                matchSelected = [];
-              }, 550);
-              return;
-            }
-            matchSelected = [];
-          }
-        });
-        grid.appendChild(div);
-      });
-    }
-    document.getElementById("newMatchBtn").addEventListener("click", initMatch);
-
-    // Game 2: Guess
-    let guessIdx = 0;
-    const guessOrder = shuffle(VOCAB).slice(0, 10);
-
-    function renderGuess() {
-      const item = guessOrder[guessIdx];
-      document.getElementById("guessHanzi").textContent = item.hz;
-      document.getElementById("guessNum").textContent = guessIdx + 1;
-      document.getElementById("guessFeedback").className = "feedback";
-      speak(item.hz);
-
-      const distractors = shuffle(VOCAB.filter(v => v.hz !== item.hz)).slice(0, 3);
-      const opts = shuffle([item, ...distractors]);
-      const box = document.getElementById("guessOptions");
-      box.innerHTML = "";
-
-      opts.forEach(o => {
-        const btn = document.createElement("button");
-        btn.className = "opt-btn";
-        btn.textContent = `${o.py} — ${o.th}`;
-        btn.addEventListener("click", () => {
-          if (o.hz === item.hz) {
-            addScore(10);
-            setFeedback("guessFeedback", `ถูกต้อง! ${item.hz} (${item.py}) = ${item.th} +10 คะแนน`, true);
-          } else {
-            setFeedback("guessFeedback", `ยังไม่ถูก คำตอบคือ ${item.py} — ${item.th}`, false);
-          }
-        });
-        box.appendChild(btn);
-      });
-    }
-    document.getElementById("speakGuessBtn").addEventListener("click", () => {
-      speak(guessOrder[guessIdx].hz);
-    });
-    document.getElementById("nextGuessBtn").addEventListener("click", () => {
-      guessIdx = (guessIdx + 1) % guessOrder.length;
-      renderGuess();
-    });
-
-    // Game 3: Sentence Ordering
-    let orderIdx = 0;
-    let selectedParts = [];
-
-    function renderOrder() {
-      const s = SENTENCES[orderIdx];
-      selectedParts = [];
-      document.getElementById("orderThai").textContent = s.th;
-      document.getElementById("orderFeedback").className = "feedback";
-      const pool = document.getElementById("orderPool");
-      const ans = document.getElementById("orderAnswer");
-      pool.innerHTML = "";
-      ans.innerHTML = "";
-
-      shuffle(s.parts).forEach(part => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "chip";
-        chip.textContent = part;
-        chip.addEventListener("click", () => {
-          if (chip.parentElement === pool) {
-            ans.appendChild(chip);
-          } else {
-            pool.appendChild(chip);
-          }
-        });
-        pool.appendChild(chip);
-      });
-    }
-    document.getElementById("clearOrderBtn").addEventListener("click", renderOrder);
-    document.getElementById("nextOrderBtn").addEventListener("click", () => {
-      orderIdx = (orderIdx + 1) % SENTENCES.length;
-      renderOrder();
-    });
-    document.getElementById("checkOrderBtn").addEventListener("click", () => {
-      const ansChips = [...document.getElementById("orderAnswer").children].map(c => c.textContent);
-      const target = SENTENCES[orderIdx].parts;
-      if (ansChips.join("") === target.join("")) {
-        addScore(15);
-        speak(target.join(""));
-        setFeedback("orderFeedback", "เรียงประโยคถูกต้อง! +15 คะแนน", true);
-      } else {
-        setFeedback("orderFeedback", "ลำดับยังไม่ถูก เฉลย: " + target.join(" "), false);
-      }
-    });
-
-    // Game 4: Quiz
-    let quizIdx = 0;
-    function renderQuiz() {
-      const item = QUIZ_BANK[quizIdx];
-      document.getElementById("quizQuestion").textContent = item.q;
-      document.getElementById("quizProgress").textContent = `ข้อที่ ${quizIdx + 1} / ${QUIZ_BANK.length}`;
-      document.getElementById("quizFeedback").className = "feedback";
-      const box = document.getElementById("quizOptions");
-      box.innerHTML = "";
-
-      item.opts.forEach((opt, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "opt-btn";
-        btn.textContent = opt;
-        btn.addEventListener("click", () => {
-          if (idx === item.ans) {
-            addScore(10);
-            setFeedback("quizFeedback", "ถูกต้อง! +10 คะแนน", true);
-          } else {
-            setFeedback("quizFeedback", `ยังไม่ถูก คำตอบที่ถูกคือ: ${item.opts[item.ans]}`, false);
-          }
-        });
-        box.appendChild(btn);
-      });
-    }
-    document.getElementById("nextQuizBtn").addEventListener("click", () => {
-      quizIdx = (quizIdx + 1) % QUIZ_BANK.length;
-      renderQuiz();
-    });
-
-    // Start
-    initMatch();
-    renderGuess();
-    renderOrder();
-    renderQuiz();
-  </script>
-</body>
-</html>
+    const QUIZ_10 = [
+      { q: "「便宜」แปลว่าอะไร", sub: "piányi", opts: ["แพง", "ถูก (ราคา)", "ใหม่", "ไกล"], ans: 1, speak: "便宜" },
+      { q: "「已经」ใช้วางตรงไหนเพื่อบอกเหตุการณ์ที่เกิดแล้ว", sub: "yǐjīng", opts: ["หน้าคำกริยา", "ท้ายประโยคเสมอ", "หน้าประธานเสมอ", "หลังคำนาม"], ans: 0, speak: "已经" },
+      { q: "「机场」คือสถานท
