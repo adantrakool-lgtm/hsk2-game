@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HSK 2 Word Games (5 ข้อ/เกม)</title>
+  <title>HSK 2 Word Games (20 ข้อ • สรุปคะแนนรวม)</title>
   <style>
     :root {
       --bg: #f6f7fb;
       --card: #ffffff;
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
+      --ok: #16a34a;
+      --bad: #dc2626;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -37,9 +39,9 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px 20px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    h1 { margin: 0; font-size: 1.35rem; }
+    h1 { margin: 0; font-size: 1.3rem; }
     .sub { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
     .score-box { display: flex; gap: 10px; align-items: center; font-weight: 700; }
     .pill {
@@ -49,23 +51,28 @@
       border-radius: 999px;
       font-size: 0.92rem;
     }
-    .tabs {
+    .stepper {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    @media (max-width: 680px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
-    .tab {
+    @media (max-width: 720px) { .stepper { grid-template-columns: repeat(2, 1fr); } }
+    .step-btn {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 10px;
+      padding: 10px;
       font-weight: 700;
       cursor: pointer;
       color: var(--text);
+      font-size: 0.9rem;
     }
-    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .step-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
     .panel {
       display: none;
       background: var(--card);
@@ -88,25 +95,31 @@
       background: #f1f5f9;
       padding: 4px 10px;
       border-radius: 999px;
+      font-weight: 600;
     }
     button {
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
       border-radius: 10px;
-      padding: 8px 13px;
+      padding: 8px 14px;
       font-weight: 600;
       cursor: pointer;
     }
     button:hover { background: #f8fafc; }
-    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
     button.primary:hover { background: var(--primary-dark); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .feedback {
       margin-top: 12px;
       padding: 10px 14px;
       border-radius: 10px;
       font-weight: 600;
-      min-height: 42px;
+      min-height: 44px;
       display: flex;
       align-items: center;
     }
@@ -114,25 +127,33 @@
     .bad { background: #fee2e2; color: #991b1b; }
     .info { background: #f1f5f9; color: var(--muted); }
 
+    /* Match */
     .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 640px) { .match-grid { grid-template-columns: 1fr; } }
     .col { display: flex; flex-direction: column; gap: 8px; }
-    .match-btn { text-align: left; padding: 10px 12px; border-radius: 10px; }
+    .match-btn { text-align: left; padding: 11px 13px; border-radius: 10px; }
     .match-btn.selected { outline: 2px solid var(--primary); background: #eff6ff; }
-    .match-btn.matched { background: #dcfce7; border-color: #86efac; color: #166534; cursor: default; }
+    .match-btn.matched {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+      cursor: default;
+    }
 
+    /* Prompt */
     .big-zh { font-size: 2rem; font-weight: 800; text-align: center; }
     .pinyin { text-align: center; color: var(--muted); margin-bottom: 10px; }
-    .center-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .center-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
     .opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     @media (max-width: 600px) { .opts { grid-template-columns: 1fr; } }
     .opt-btn { padding: 12px; text-align: left; font-size: 1rem; }
 
+    /* Order */
     .slots, .bank {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      min-height: 52px;
+      min-height: 54px;
       padding: 10px;
       border: 1px dashed #cbd5e1;
       border-radius: 12px;
@@ -147,82 +168,175 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    /* Stage summary & final summary */
+    .summary-box {
+      text-align: center;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #f8fafc;
+      margin-top: 14px;
+    }
+    .summary-score { font-size: 2rem; font-weight: 800; color: var(--primary-dark); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th { background: #f1f5f9; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <h1>เกมคำศัพท์ HSK 2 (ครบ 4 เกม • ชุดละ 5 ข้อ)</h1>
-        <div class="sub">สำหรับทบทวนคำศัพท์และโครงสร้างประโยคพื้นฐาน</div>
+        <h1>เกมคำศัพท์ HSK 2 (4 เกม • เกมละ 5 ข้อ • รวม 20 ข้อ)</h1>
+        <div class="sub">ทำครบ 5 ข้อในแต่ละเกมจะสรุปคะแนนและไปเกมถัดไป จนครบ 20 คะแนนเต็ม</div>
       </div>
       <div class="score-box">
-        <span class="pill" id="scorePill">คะแนน: 0</span>
-        <button id="resetAllBtn" type="button">รีเซ็ตคะแนน</button>
+        <span class="pill" id="totalScorePill">รวม: 0 / 20</span>
+        <button id="restartAllBtn" type="button">เริ่มใหม่ทั้งหมด</button>
       </div>
     </header>
 
-    <nav class="tabs">
-      <button class="tab active" data-tab="match">1. จับคู่ (5 คู่)</button>
-      <button class="tab" data-tab="guess">2. ทายคำ (5 ข้อ)</button>
-      <button class="tab" data-tab="order">3. เรียงประโยค (5 ข้อ)</button>
-      <button class="tab" data-tab="quiz">4. ควิซ (5 ข้อ)</button>
+    <nav class="stepper">
+      <button class="step-btn active" data-stage="match">1. จับคู่ (0/5)</button>
+      <button class="step-btn" data-stage="guess">2. ทายคำ (0/5)</button>
+      <button class="step-btn" data-stage="order">3. เรียงประโยค (0/5)</button>
+      <button class="step-btn" data-stage="quiz">4. ควิซ (0/5)</button>
+      <button class="step-btn" data-stage="summary">สรุปรวม (20)</button>
     </nav>
 
+    <!-- Game 1: Match (5) -->
     <section class="panel active" id="panel-match">
       <div class="panel-top">
-        <span class="badge" id="matchStatus">จับคู่แล้ว 0 / 5 คู่</span>
-        <button type="button" id="matchShuffleBtn">สุ่มใหม่ (5 คู่)</button>
+        <span class="badge" id="matchBadge">เกมที่ 1: จับคู่ (จับแล้ว 0 / 5 คู่)</span>
+        <button type="button" id="matchResetBtn">เริ่มเกม 1 ใหม่</button>
       </div>
       <div class="match-grid">
         <div class="col" id="matchLeft"></div>
         <div class="col" id="matchRight"></div>
       </div>
       <div class="feedback info" id="matchFeedback">เลือกคำศัพท์จีนด้านซ้าย แล้วเลือกความหมายภาษาไทยด้านขวา</div>
+      <div class="summary-box" id="matchSummary" style="display:none;">
+        <div>สรุปคะแนนเกมที่ 1 (จับคู่)</div>
+        <div class="summary-score" id="matchScoreText">0 / 5</div>
+        <div class="center-row">
+          <button class="primary" type="button" id="toGuessBtn">ไปเกมที่ 2: ทายคำ (5 ข้อ)</button>
+        </div>
+      </div>
     </section>
 
+    <!-- Game 2: Guess (5) -->
     <section class="panel" id="panel-guess">
       <div class="panel-top">
-        <span class="badge" id="guessCounter">ข้อ 1 / 5</span>
+        <span class="badge" id="guessCounter">เกมที่ 2: ข้อ 1 / 5</span>
         <button type="button" id="guessSpeakBtn">🔊 ฟังเสียง</button>
       </div>
-      <div class="big-zh" id="guessMeaning"></div>
-      <div class="pinyin" id="guessHint"></div>
-      <div class="opts" id="guessOpts"></div>
-      <div class="center-row" style="margin-top:12px;">
-        <button class="primary" type="button" id="guessNextBtn">ข้อถัดไป</button>
+      <div id="guessPlayArea">
+        <div class="big-zh" id="guessMeaning"></div>
+        <div class="pinyin" id="guessHint">เลือกคำศัพท์จีนให้ตรงกับความหมาย</div>
+        <div class="opts" id="guessOpts"></div>
+        <div class="center-row">
+          <button class="primary" type="button" id="guessNextBtn" disabled>ข้อถัดไป</button>
+        </div>
+        <div class="feedback info" id="guessFeedback">ตอบให้ครบ 5 ข้อเพื่อดูสรุปคะแนนเกมที่ 2</div>
       </div>
-      <div class="feedback info" id="guessFeedback">เลือกคำศัพท์จีนให้ตรงกับความหมาย</div>
+      <div class="summary-box" id="guessSummary" style="display:none;">
+        <div>สรุปคะแนนเกมที่ 2 (ทายคำ)</div>
+        <div class="summary-score" id="guessScoreText">0 / 5</div>
+        <div class="center-row">
+          <button class="primary" type="button" id="toOrderBtn">ไปเกมที่ 3: เรียงประโยค (5 ข้อ)</button>
+        </div>
+      </div>
     </section>
 
+    <!-- Game 3: Order (5) -->
     <section class="panel" id="panel-order">
       <div class="panel-top">
-        <span class="badge" id="orderCounter">ข้อ 1 / 5</span>
+        <span class="badge" id="orderCounter">เกมที่ 3: ข้อ 1 / 5</span>
         <button type="button" id="orderSpeakBtn">🔊 ฟังประโยค</button>
       </div>
-      <div class="pinyin" id="orderThai" style="font-size:1.05rem;font-weight:700;color:var(--text);"></div>
-      <div class="slots" id="orderSlots"></div>
-      <div class="bank" id="orderBank"></div>
-      <div class="center-row">
-        <button type="button" id="orderClearBtn">ล้างคำ</button>
-        <button class="primary" type="button" id="orderCheckBtn">ตรวจคำตอบ</button>
-        <button type="button" id="orderNextBtn">ข้อถัดไป</button>
+      <div id="orderPlayArea">
+        <div class="pinyin" id="orderThai" style="font-size:1.08rem;font-weight:700;color:var(--text);"></div>
+        <div class="slots" id="orderSlots"></div>
+        <div class="bank" id="orderBank"></div>
+        <div class="center-row">
+          <button type="button" id="orderClearBtn">ล้างคำ</button>
+          <button class="primary" type="button" id="orderCheckBtn">ตรวจคำตอบ</button>
+          <button type="button" id="orderNextBtn" disabled>ข้อถัดไป</button>
+        </div>
+        <div class="feedback info" id="orderFeedback">กดคำด้านล่างเพื่อเรียงเป็นประโยคภาษาจีน</div>
       </div>
-      <div class="feedback info" id="orderFeedback">กดคำด้านล่างเพื่อเรียงเป็นประโยคภาษาจีน</div>
+      <div class="summary-box" id="orderSummary" style="display:none;">
+        <div>สรุปคะแนนเกมที่ 3 (เรียงประโยค)</div>
+        <div class="summary-score" id="orderScoreText">0 / 5</div>
+        <div class="center-row">
+          <button class="primary" type="button" id="toQuizBtn">ไปเกมที่ 4: ควิซ (5 ข้อ)</button>
+        </div>
+      </div>
     </section>
 
+    <!-- Game 4: Quiz (5) -->
     <section class="panel" id="panel-quiz">
       <div class="panel-top">
-        <span class="badge" id="quizCounter">ข้อ 1 / 5</span>
+        <span class="badge" id="quizCounter">เกมที่ 4: ข้อ 1 / 5</span>
         <button type="button" id="quizSpeakBtn">🔊 ฟังเสียง</button>
       </div>
-      <div class="big-zh" id="quizPrompt" style="font-size:1.4rem;"></div>
-      <div class="pinyin" id="quizSub"></div>
-      <div class="opts" id="quizOpts"></div>
-      <div class="center-row" style="margin-top:12px;">
-        <button class="primary" type="button" id="quizNextBtn">ข้อถัดไป</button>
+      <div id="quizPlayArea">
+        <div class="big-zh" id="quizPrompt" style="font-size:1.4rem;"></div>
+        <div class="pinyin" id="quizSub"></div>
+        <div class="opts" id="quizOpts"></div>
+        <div class="center-row">
+          <button class="primary" type="button" id="quizNextBtn" disabled>ข้อถัดไป</button>
+        </div>
+        <div class="feedback info" id="quizFeedback">เลือกคำตอบที่ถูกต้อง</div>
       </div>
-      <div class="feedback info" id="quizFeedback">เลือกคำตอบที่ถูกต้อง</div>
+      <div class="summary-box" id="quizSummary" style="display:none;">
+        <div>สรุปคะแนนเกมที่ 4 (ควิซ)</div>
+        <div class="summary-score" id="quizScoreText">0 / 5</div>
+        <div class="center-row">
+          <button class="primary" type="button" id="toFinalSummaryBtn">ดูหน้าสรุปคะแนนรวม (เต็ม 20)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Summary (20) -->
+    <section class="panel" id="panel-summary">
+      <div class="panel-top">
+        <span class="badge">หน้าสรุปคะแนนรวมทั้ง 4 เกม</span>
+        <button class="primary" type="button" id="summaryRestartBtn">เล่นใหม่อีกครั้ง</button>
+      </div>
+      <div class="summary-box">
+        <div>คะแนนรวมทั้งหมด</div>
+        <div class="summary-score" id="finalTotalScore">0 / 20 คะแนน</div>
+        <div class="sub" id="finalRemark"></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ลำดับ</th>
+            <th>เกม</th>
+            <th>จำนวนข้อ</th>
+            <th>คะแนนที่ได้</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>จับคู่คำศัพท์</td><td>5 ข้อ</td><td id="rowMatch">0 / 5</td></tr>
+          <tr><td>2</td><td>ทายคำจากความหมาย</td><td>5 ข้อ</td><td id="rowGuess">0 / 5</td></tr>
+          <tr><td>3</td><td>เรียงประโยค</td><td>5 ข้อ</td><td id="rowOrder">0 / 5</td></tr>
+          <tr><td>4</td><td>ควิซเลือกตอบ</td><td>5 ข้อ</td><td id="rowQuiz">0 / 5</td></tr>
+        </tbody>
+      </table>
     </section>
   </div>
 
@@ -251,17 +365,40 @@
       { q: "「医院」คือสถานที่ใด", sub: "yīyuàn", opts: ["โรงพยาบาล", "ร้านหนังสือ", "ไปรษณีย์", "สวนสาธารณะ"], ans: 0, speak: "医院" }
     ];
 
-    let score = 0;
-    const scorePill = document.getElementById("scorePill");
-    function addScore(pts) {
-      score += pts;
-      scorePill.textContent = `คะแนน: ${score}`;
+    const scores = { match: 0, guess: 0, order: 0, quiz: 0 };
+    const done = { match: false, guess: false, order: false, quiz: false };
+
+    function totalScore() {
+      return scores.match + scores.guess + scores.order + scores.quiz;
     }
+
+    function updateHeaderAndStepper() {
+      document.getElementById("totalScorePill").textContent = `รวม: ${totalScore()} / 20`;
+      const btns = document.querySelectorAll(".step-btn");
+      btns[0].textContent = `1. จับคู่ (${scores.match}/5)`;
+      btns[1].textContent = `2. ทายคำ (${scores.guess}/5)`;
+      btns[2].textContent = `3. เรียงประโยค (${scores.order}/5)`;
+      btns[3].textContent = `4. ควิซ (${scores.quiz}/5)`;
+      btns[4].textContent = `สรุปรวม (${totalScore()}/20)`;
+    }
+
+    function goStage(stage) {
+      document.querySelectorAll(".step-btn").forEach(b => b.classList.toggle("active", b.dataset.stage === stage));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`panel-${stage}`).classList.add("active");
+      if (stage === "summary") renderFinalSummary();
+    }
+
+    document.querySelectorAll(".step-btn").forEach(btn => {
+      btn.addEventListener("click", () => goStage(btn.dataset.stage));
+    });
+
     function setFeedback(id, text, type = "info") {
       const el = document.getElementById(id);
       el.textContent = text;
       el.className = `feedback ${type}`;
     }
+
     function speakZh(text) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
@@ -269,6 +406,7 @@
       u.lang = "zh-CN";
       window.speechSynthesis.speak(u);
     }
+
     function shuffle(arr) {
       const copy = [...arr];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -278,21 +416,15 @@
       return copy;
     }
 
-    document.querySelectorAll(".tab").forEach(tab => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        tab.classList.add("active");
-        document.getElementById(`panel-${tab.dataset.tab}`).classList.add("active");
-      });
-    });
-
-    // Game 1: Match (5 pairs)
-    let selectedZh = null, selectedTh = null, matchedCount = 0;
+    // Stage 1: Match (5 pairs)
+    let selZh = null, selTh = null, matchedPairs = 0;
     function initMatch() {
-      selectedZh = null; selectedTh = null; matchedCount = 0;
-      document.getElementById("matchStatus").textContent = "จับคู่แล้ว 0 / 5 คู่";
+      selZh = null; selTh = null; matchedPairs = 0;
+      scores.match = 0; done.match = false;
+      document.getElementById("matchSummary").style.display = "none";
+      document.getElementById("matchBadge").textContent = "เกมที่ 1: จับคู่ (จับแล้ว 0 / 5 คู่)";
       setFeedback("matchFeedback", "เลือกคำศัพท์จีนด้านซ้าย แล้วเลือกความหมายภาษาไทยด้านขวา", "info");
+
       const left = document.getElementById("matchLeft");
       const right = document.getElementById("matchRight");
       left.innerHTML = ""; right.innerHTML = "";
@@ -307,8 +439,8 @@
           speakZh(item.zh);
           left.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected"));
           b.classList.add("selected");
-          selectedZh = b;
-          checkMatch();
+          selZh = b;
+          checkMatchPair();
         });
         left.appendChild(b);
       });
@@ -322,43 +454,60 @@
           if (b.classList.contains("matched")) return;
           right.querySelectorAll(".match-btn").forEach(x => x.classList.remove("selected"));
           b.classList.add("selected");
-          selectedTh = b;
-          checkMatch();
+          selTh = b;
+          checkMatchPair();
         });
         right.appendChild(b);
       });
+      updateHeaderAndStepper();
     }
-    function checkMatch() {
-      if (!selectedZh || !selectedTh) return;
-      if (selectedZh.dataset.key === selectedTh.dataset.key) {
-        selectedZh.classList.remove("selected");
-        selectedTh.classList.remove("selected");
-        selectedZh.classList.add("matched");
-        selectedTh.classList.add("matched");
-        matchedCount += 1;
-        addScore(10);
-        document.getElementById("matchStatus").textContent = `จับคู่แล้ว ${matchedCount} / 5 คู่`;
-        setFeedback("matchFeedback", matchedCount === 5 ? "ครบ 5 คู่แล้ว! เก่งมาก" : "จับคู่ถูก! +10 คะแนน", "ok");
-      } else {
-        setFeedback("matchFeedback", "ยังไม่ตรงกัน ลองเลือกใหม่อีกครั้ง", "bad");
-        selectedZh.classList.remove("selected");
-        selectedTh.classList.remove("selected");
-      }
-      selectedZh = null; selectedTh = null;
-    }
-    document.getElementById("matchShuffleBtn").addEventListener("click", initMatch);
 
-    // Game 2: Guess (5 items)
+    function checkMatchPair() {
+      if (!selZh || !selTh) return;
+      if (selZh.dataset.key === selTh.dataset.key) {
+        selZh.classList.remove("selected"); selTh.classList.remove("selected");
+        selZh.classList.add("matched"); selTh.classList.add("matched");
+        matchedPairs += 1;
+        scores.match = matchedPairs;
+        document.getElementById("matchBadge").textContent = `เกมที่ 1: จับคู่ (จับแล้ว ${matchedPairs} / 5 คู่)`;
+        updateHeaderAndStepper();
+        if (matchedPairs === 5) {
+          done.match = true;
+          setFeedback("matchFeedback", "ครบ 5 คู่แล้ว! สรุปคะแนนเกมที่ 1 ด้านล่าง", "ok");
+          document.getElementById("matchScoreText").textContent = `${scores.match} / 5`;
+          document.getElementById("matchSummary").style.display = "block";
+        } else {
+          setFeedback("matchFeedback", "จับคู่ถูกต้อง (+1 คะแนน)", "ok");
+        }
+      } else {
+        setFeedback("matchFeedback", "ยังไม่ตรงกัน ลองใหม่อีกครั้ง", "bad");
+        selZh.classList.remove("selected"); selTh.classList.remove("selected");
+      }
+      selZh = null; selTh = null;
+    }
+
+    document.getElementById("matchResetBtn").addEventListener("click", initMatch);
+    document.getElementById("toGuessBtn").addEventListener("click", () => goStage("guess"));
+
+    // Stage 2: Guess (5)
     let guessIdx = 0, guessAnswered = false;
+    function initGuess() {
+      guessIdx = 0; guessAnswered = false;
+      scores.guess = 0; done.guess = false;
+      document.getElementById("guessPlayArea").style.display = "block";
+      document.getElementById("guessSummary").style.display = "none";
+      renderGuess();
+      updateHeaderAndStepper();
+    }
     function renderGuess() {
       guessAnswered = false;
+      document.getElementById("guessNextBtn").disabled = true;
       const item = VOCAB_5[guessIdx];
-      document.getElementById("guessCounter").textContent = `ข้อ ${guessIdx + 1} / 5`;
+      document.getElementById("guessCounter").textContent = `เกมที่ 2: ข้อ ${guessIdx + 1} / 5`;
       document.getElementById("guessMeaning").textContent = item.th;
-      document.getElementById("guessHint").textContent = "คำใบ้: กดฟังเสียงหรือเลือกคำศัพท์จีน";
       setFeedback("guessFeedback", "เลือกคำศัพท์จีนให้ตรงกับความหมาย", "info");
-      const optsBox = document.getElementById("guessOpts");
-      optsBox.innerHTML = "";
+      const box = document.getElementById("guessOpts");
+      box.innerHTML = "";
       const choices = shuffle([item, ...shuffle(VOCAB_5.filter(x => x.zh !== item.zh)).slice(0, 3)]);
       choices.forEach(c => {
         const btn = document.createElement("button");
@@ -369,27 +518,46 @@
           if (guessAnswered) return;
           guessAnswered = true;
           if (c.zh === item.zh) {
-            addScore(10);
-            setFeedback("guessFeedback", `ถูกต้อง! ${item.zh} (${item.py}) +10 คะแนน`, "ok");
+            scores.guess += 1;
+            setFeedback("guessFeedback", `ถูกต้อง! ${item.zh} (${item.py}) (+1 คะแนน)`, "ok");
           } else {
             setFeedback("guessFeedback", `ยังไม่ถูก คำตอบคือ ${item.zh} (${item.py})`, "bad");
           }
+          updateHeaderAndStepper();
+          document.getElementById("guessNextBtn").disabled = false;
         });
-        optsBox.appendChild(btn);
+        box.appendChild(btn);
       });
     }
     document.getElementById("guessSpeakBtn").addEventListener("click", () => speakZh(VOCAB_5[guessIdx].zh));
     document.getElementById("guessNextBtn").addEventListener("click", () => {
-      guessIdx = (guessIdx + 1) % VOCAB_5.length;
-      renderGuess();
+      if (guessIdx < VOCAB_5.length - 1) {
+        guessIdx += 1;
+        renderGuess();
+      } else {
+        done.guess = true;
+        document.getElementById("guessPlayArea").style.display = "none";
+        document.getElementById("guessScoreText").textContent = `${scores.guess} / 5`;
+        document.getElementById("guessSummary").style.display = "block";
+      }
     });
+    document.getElementById("toOrderBtn").addEventListener("click", () => goStage("order"));
 
-    // Game 3: Order (5 sentences)
+    // Stage 3: Order (5)
     let orderIdx = 0, orderPicked = [], orderChecked = false;
+    function initOrder() {
+      orderIdx = 0; orderPicked = []; orderChecked = false;
+      scores.order = 0; done.order = false;
+      document.getElementById("orderPlayArea").style.display = "block";
+      document.getElementById("orderSummary").style.display = "none";
+      renderOrder();
+      updateHeaderAndStepper();
+    }
     function renderOrder() {
       orderPicked = []; orderChecked = false;
+      document.getElementById("orderNextBtn").disabled = true;
       const item = ORDER_5[orderIdx];
-      document.getElementById("orderCounter").textContent = `ข้อ ${orderIdx + 1} / 5`;
+      document.getElementById("orderCounter").textContent = `เกมที่ 3: ข้อ ${orderIdx + 1} / 5`;
       document.getElementById("orderThai").textContent = `ความหมาย: ${item.th}`;
       setFeedback("orderFeedback", "กดคำด้านล่างเพื่อเรียงเป็นประโยคภาษาจีน", "info");
       drawOrderChips(shuffle(item.parts));
@@ -423,31 +591,51 @@
     document.getElementById("orderSpeakBtn").addEventListener("click", () => speakZh(ORDER_5[orderIdx].parts.join("")));
     document.getElementById("orderCheckBtn").addEventListener("click", () => {
       if (orderChecked) return;
-      const target = ORDER_5[orderIdx].parts.join("");
-      const current = orderPicked.join("");
-      if (orderPicked.length !== ORDER_5[orderIdx].parts.length) {
+      const item = ORDER_5[orderIdx];
+      if (orderPicked.length !== item.parts.length) {
         setFeedback("orderFeedback", "เลือกคำให้ครบทุกชิ้นก่อนตรวจ", "bad");
         return;
       }
       orderChecked = true;
+      const target = item.parts.join("");
+      const current = orderPicked.join("");
       if (current === target) {
-        addScore(15);
-        setFeedback("orderFeedback", `ถูกต้อง! ${target} +15 คะแนน`, "ok");
+        scores.order += 1;
+        setFeedback("orderFeedback", `ถูกต้อง! ${target} (+1 คะแนน)`, "ok");
       } else {
         setFeedback("orderFeedback", `ยังไม่ถูก ลำดับที่ถูกคือ: ${target}`, "bad");
       }
+      updateHeaderAndStepper();
+      document.getElementById("orderNextBtn").disabled = false;
     });
     document.getElementById("orderNextBtn").addEventListener("click", () => {
-      orderIdx = (orderIdx + 1) % ORDER_5.length;
-      renderOrder();
+      if (orderIdx < ORDER_5.length - 1) {
+        orderIdx += 1;
+        renderOrder();
+      } else {
+        done.order = true;
+        document.getElementById("orderPlayArea").style.display = "none";
+        document.getElementById("orderScoreText").textContent = `${scores.order} / 5`;
+        document.getElementById("orderSummary").style.display = "block";
+      }
     });
+    document.getElementById("toQuizBtn").addEventListener("click", () => goStage("quiz"));
 
-    // Game 4: Quiz (5 questions)
+    // Stage 4: Quiz (5)
     let quizIdx = 0, quizAnswered = false;
+    function initQuiz() {
+      quizIdx = 0; quizAnswered = false;
+      scores.quiz = 0; done.quiz = false;
+      document.getElementById("quizPlayArea").style.display = "block";
+      document.getElementById("quizSummary").style.display = "none";
+      renderQuiz();
+      updateHeaderAndStepper();
+    }
     function renderQuiz() {
       quizAnswered = false;
+      document.getElementById("quizNextBtn").disabled = true;
       const item = QUIZ_5[quizIdx];
-      document.getElementById("quizCounter").textContent = `ข้อ ${quizIdx + 1} / 5`;
+      document.getElementById("quizCounter").textContent = `เกมที่ 4: ข้อ ${quizIdx + 1} / 5`;
       document.getElementById("quizPrompt").textContent = item.q;
       document.getElementById("quizSub").textContent = item.sub;
       setFeedback("quizFeedback", "เลือกคำตอบที่ถูกต้อง", "info");
@@ -460,31 +648,60 @@
           if (quizAnswered) return;
           quizAnswered = true;
           if (i === item.ans) {
-            addScore(10);
-            setFeedback("quizFeedback", "ถูกต้อง! +10 คะแนน", "ok");
+            scores.quiz += 1;
+            setFeedback("quizFeedback", "ถูกต้อง! (+1 คะแนน)", "ok");
           } else {
             setFeedback("quizFeedback", `ยังไม่ถูก คำตอบคือ: ${item.opts[item.ans]}`, "bad");
           }
+          updateHeaderAndStepper();
+          document.getElementById("quizNextBtn").disabled = false;
         });
         box.appendChild(btn);
       });
     }
     document.getElementById("quizSpeakBtn").addEventListener("click", () => speakZh(QUIZ_5[quizIdx].speak));
     document.getElementById("quizNextBtn").addEventListener("click", () => {
-      quizIdx = (quizIdx + 1) % QUIZ_5.length;
-      renderQuiz();
+      if (quizIdx < QUIZ_5.length - 1) {
+        quizIdx += 1;
+        renderQuiz();
+      } else {
+        done.quiz = true;
+        document.getElementById("quizPlayArea").style.display = "none";
+        document.getElementById("quizScoreText").textContent = `${scores.quiz} / 5`;
+        document.getElementById("quizSummary").style.display = "block";
+      }
     });
+    document.getElementById("toFinalSummaryBtn").addEventListener("click", () => goStage("summary"));
 
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
-      score = 0;
-      scorePill.textContent = "คะแนน: 0";
-      initMatch(); renderGuess(); renderOrder(); renderQuiz();
-    });
+    // Final Summary
+    function renderFinalSummary() {
+      const total = totalScore();
+      document.getElementById("finalTotalScore").textContent = `${total} / 20 คะแนน`;
+      document.getElementById("rowMatch").textContent = `${scores.match} / 5`;
+      document.getElementById("rowGuess").textContent = `${scores.guess} / 5`;
+      document.getElementById("rowOrder").textContent = `${scores.order} / 5`;
+      document.getElementById("rowQuiz").textContent = `${scores.quiz} / 5`;
+      let remark = "ทบทวนคำศัพท์และลองเล่นใหม่อีกครั้งได้ครับ";
+      if (total >= 18) remark = "ยอดเยี่ยมมาก! จำคำศัพท์และรูปประโยค HSK 2 ได้แม่นยำ";
+      else if (total >= 12) remark = "ดีมากครับ เหลือเก็บรายละเอียดอีกเล็กน้อย";
+      document.getElementById("finalRemark").textContent = remark;
+    }
+
+    function restartAll() {
+      initMatch();
+      initGuess();
+      initOrder();
+      initQuiz();
+      goStage("match");
+    }
+
+    document.getElementById("restartAllBtn").addEventListener("click", restartAll);
+    document.getElementById("summaryRestartBtn").addEventListener("click", restartAll);
 
     initMatch();
-    renderGuess();
-    renderOrder();
-    renderQuiz();
+    initGuess();
+    initOrder();
+    initQuiz();
   </script>
 </body>
 </html>
